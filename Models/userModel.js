@@ -3,34 +3,7 @@ const bcrypt = require('bcrypt')
 
 const ROLE = { MEMBER: 'member', COACH: 'coach', ADMIN: 'admin' };
 
-const BASE_PERMISSIONS = {
-  [ROLE.MEMBER]: {
-    canAccessGym: true,
-    canBookClasses: true,
-    canManageUsers: false,
-    canManageClasses: false,
-    maxGuests: 1,
-  },
-  [ROLE.COACH]: {
-    canAccessGym: true,
-    canBookClasses: true,
-    canManageUsers: false,
-    canManageClasses: true,
-    maxGuests: 5,
-  },
-  [ROLE.ADMIN]: {
-    canAccessGym: true,
-    canBookClasses: true,
-    canManageUsers: true,
-    canManageClasses: true,
-    canDeleteUsers: true,
-    canViewReports: true,
-    canManagePayments: true,
-    maxGuests: 99,
-  },
-};
-
-
+ 
 const userSchema = new mongoose.Schema({
   firstName: String,
   lastName: String,
@@ -45,7 +18,7 @@ const userSchema = new mongoose.Schema({
   dateOfBirth: Date ,
   phone: String,
   gender: { type: String, enum: ['male', 'female', 'other'] },
-  isActive: Boolean,
+  isActive: Boolean ,
   user_Image: { type: String, required: false, default: 'client.png' },
   //pour membre
   height: Number,
@@ -54,6 +27,9 @@ const userSchema = new mongoose.Schema({
   subscriptionPlan: { type: String }, 
   startDate: { type: Date },
   endDate: { type: Date },
+  assignedCoach: { type: mongoose.Schema.Types.ObjectId, ref:'User' }, // role: coach
+
+
   //pour coach
   specialty: { type: String }, // ex: "fitness", "yoga", "musculation"
       experience: { type: Number }, // années
@@ -69,39 +45,28 @@ const userSchema = new mongoose.Schema({
     canViewReports:  Boolean,
     canManagePayments:  Boolean,
   },
-  assignedCoach: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 workoutPlans: [{ type: mongoose.Schema.Types.ObjectId, ref: 'WorkoutPlan' }]
 
 
 }, {
   timestamps: true,
-  discriminatorKey: 'role',
-  toJSON: {
-  virtuals: true,
-  transform: (_, ret) => {
-    delete ret.password;
-    delete ret.__v;
+  
+  toJSON:{
+    virtuals:true,
+    transform: (_, ret) => {
+      delete ret.password;
+      delete ret.__v;
 
-    if (ret.role === 'member') {
-      delete ret.specialty;
-      delete ret.experience;
-      delete ret.certifications;
-      delete ret.assignedMembers;
-    } else if (ret.role === 'coach') {
-      delete ret.height;
-      delete ret.weight;
-      delete ret.goals;
-      delete ret.subscriptionPlan;
-      delete ret.startDate;
-      delete ret.endDate;
-      delete ret.assignedCoach;
+      const roleFieldsToRemove = {
+        admin: ['height', 'weight', 'goals', 'subscriptionPlan', 'startDate', 'endDate', 'assignedCoach', 'specialty', 'experience', 'certifications', 'assignedMembers', 'workoutPlans'],
+        member: ['specialty','experience','certifications','assignedMembers'],
+        coach: ['height','weight','goals','subscriptionPlan','startDate','endDate','assignedCoach']
+      };
+      (roleFieldsToRemove[ret.role] || []).forEach(f => delete ret[f]);
+      return ret;
     }
-
-    return ret;
   }
-}
-
-});
+})
 
 userSchema.pre('save', async function (next) {
   try {

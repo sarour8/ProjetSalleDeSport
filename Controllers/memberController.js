@@ -61,29 +61,3 @@ module.exports.updateMember = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
-// Assigner un membre à un coach
-module.exports.assignMember = async (req, res) => {
-  try {
-    const { coachId, memberId } = req.body;
-
-    const coach = await userModel.findOne({ _id: coachId, role: "coach" });
-    if (!coach) return res.status(404).json({ message: "Coach not found" });
-
-    const member = await userModel.findOne({ _id: memberId, role: "member" });
-    if (!member) return res.status(404).json({ message: "Member not found" });
-
-    // côté coach
-    if (!coach.assignedMembers.includes(member._id)) {
-      coach.assignedMembers.push(member._id);
-      await coach.save();
-    }
-
-    // côté membre
-    member.assignedCoach = coach._id;
-    await member.save();
-
-    res.status(200).json({ message: "Member assigned to coach successfully", coach, member });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};

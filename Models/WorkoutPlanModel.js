@@ -20,6 +20,8 @@ const workoutPlanSchema = new mongoose.Schema(
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true }, // Coach
   assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // Member
   planItems: [planItemSchema],
+  assignedExercises : [{type : mongoose.Schema.Types.ObjectId, ref : 'Exercice'  }] ,
+  createdByCoach : {type : mongoose.Schema.Types.ObjectId, ref : 'User'  } ,
 }, { timestamps: true });
 
 const WorkoutPlan= mongoose.model('WorkoutPlan', workoutPlanSchema);

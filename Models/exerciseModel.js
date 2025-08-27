@@ -20,6 +20,7 @@ const exerciseSchema = new mongoose.Schema(
     defaultRest: { type: Number, min: 0 }, // en secondes
 
     tags: [{ type: String, trim: true }],
+    assignedWorkoutplans : [{type : mongoose.Schema.Types.ObjectId, ref : 'WorkoutPlan'  }] ,
   },
   { timestamps: true }
 );

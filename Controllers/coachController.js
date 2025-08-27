@@ -98,32 +98,49 @@ module.exports.assignPlan = async (req, res) => {
   }
 };
 // Assigner un membre à un coach
+// controllers/coachController.js (ou userController.js selon ton projet)
+
 module.exports.assignMemberToCoach = async (req, res) => {
   try {
     const { coachId, memberId } = req.body;
 
+    // Vérifier existence et rôle du coach
     const coach = await userModel.findById(coachId);
+    if (!coach || coach.role !== "coach") {
+      return res.status(404).json({ message: "Coach not found or invalid role" });
+    }
+
+    // Vérifier existence et rôle du membre
     const member = await userModel.findById(memberId);
+    if (!member || member.role !== "member") {
+      return res.status(404).json({ message: "Member not found or invalid role" });
+    }
 
-    if (!coach || coach.role !== 'coach') return res.status(404).json({ message: "Coach not found" });
-    if (!member || member.role !== 'member') return res.status(404).json({ message: "Member not found" });
+    // Initialiser le tableau assignedMembers si besoin
+    if (!Array.isArray(coach.assignedMembers)) {
+      coach.assignedMembers = [];
+    }
 
-    // Ajout automatique dans les deux sens
-    if (!coach.assignedMembers) coach.assignedMembers = [];
+    // Ajouter le membre au coach si pas déjà présent
     if (!coach.assignedMembers.includes(member._id)) {
       coach.assignedMembers.push(member._id);
       await coach.save();
     }
 
+    // Assigner le coach au membre
     member.assignedCoach = coach._id;
     await member.save();
 
-    res.status(200).json({ message: "Member assigned to coach successfully" });
-
+    res.status(200).json({
+      message: "Member assigned to coach successfully ",
+      coach,
+      member
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
+
 // Ajouter un exercice (du catalogue) dans un plan d'entraînement
 module.exports.addExerciseToPlan = async (req, res) => {
   try {
@@ -207,7 +224,7 @@ module.exports.removeExerciseFromPlan = async (req, res) => {
     item.remove(); // supprime le sous-document
     await plan.save();
 
-    const populated = await plan.populate('planItems.exercise');
+    //const populated = await plan.populate('planItems.exercise');
 
     res.status(200).json({
       message: 'Plan item removed successfully',

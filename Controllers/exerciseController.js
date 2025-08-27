@@ -28,16 +28,57 @@ exports.getExerciseById = async (req, res) => {
 
  // Mettre à jour un exercice du catalogue
 
-exports.updateExercise = async (req, res) => {
+module.exports.updateExercise = async (req, res) => {
   try {
-    const { id } = req.params;
-    const exercise = await Exercise.findByIdAndUpdate(id, req.body, { new: true, runValidators: true });
-    if (!exercise) return res.status(404).json({ message: 'Exercise not found' });
-    res.status(200).json({ message: 'Exercise updated', exercise });
+    const { id } = req.params; // récupère l'ID depuis l'URL
+    const { 
+      name, 
+      description, 
+      category, 
+      targetMuscles, 
+      equipment, 
+      difficulty, 
+      mediaUrl, 
+      defaultReps, 
+      defaultSets, 
+      defaultRest, 
+      tags 
+    } = req.body;
+
+    // Vérifier si l'exercice existe
+    const checkIfExerciseExists = await Exercise.findById(id);
+    if (!checkIfExerciseExists) {
+      throw new Error("Exercise not found!");
+    }
+
+    // Mise à jour de l'exercice
+    const updatedExercise = await Exercise.findByIdAndUpdate(
+      id,
+      {
+        $set: {
+          name,
+          description,
+          category,
+          targetMuscles,
+          equipment,
+          difficulty,
+          mediaUrl,
+          defaultReps,
+          defaultSets,
+          defaultRest,
+          tags
+        }
+      },
+      { new: true, runValidators: true }
+    );
+
+    res.status(200).json({ message: "Exercise updated successfully", updatedExercise });
+
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
+
 
 
  // Supprimer un exercice du catalogue (sécurisé : interdit s’il est utilisé dans un plan)
