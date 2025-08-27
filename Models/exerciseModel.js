@@ -25,5 +25,5 @@ const exerciseSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-const Exercice= mongoose.model('Exercise', exerciseSchema);
-module.exports= Exercice;
+const Exercise= mongoose.model('Exercise', exerciseSchema);
+module.exports= Exercise;

@@ -1,4 +1,4 @@
-const userModel = require('../Models/userModel');
+const {User }= require('../Models/userModel');
 const Exercise = require('../Models/exerciseModel');
 const WorkoutPlan = require('../Models/WorkoutPlanModel'); 
 
@@ -7,7 +7,7 @@ module.exports.addCoach = async (req,res ) => {
     try {
         const {firstName, lastName, email, password,  specialty, experience,certifications}= req.body
         const role = "coach";
-        const user = new userModel ({firstName, lastName, email, password,  role, specialty, experience,certifications,assignedMembers: []})
+        const user = new User ({firstName, lastName, email, password,  role, specialty, experience,certifications,assignedMembers: []})
         const addUser = await user.save()
         res.status(200).json({message : "Coach added successfully", addUser})
     } catch (error) {
@@ -18,7 +18,7 @@ module.exports.addCoach = async (req,res ) => {
 // Récupérer tous les coachs
 module.exports.getCoachs = async (req, res) => {
   try {
-    const coachs = await userModel.find({ role: "coach" });
+    const coachs = await User.find({ role: "coach" });
     res.status(200).json(coachs);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -33,12 +33,12 @@ module.exports.createWorkoutPlan = async (req, res) => {
     const { coachId } = req.params;
     const { memberId, title, description, planItems, duration } = req.body; 
     // Vérifier que le coach existe
-    const coach = await userModel.findById(coachId);
+    const coach = await User.findById(coachId);
     if (!coach || coach.role !== 'coach') {
       return res.status(404).json({ message: "Coach not found" });
     }
     // vérifier que le member existe et est bien un membre
-    const member = await userModel.findById(memberId);
+    const member = await User.findById(memberId);
     if (!member || member.role !== 'member') {
       return res.status(404).json({ message: "Member not found" });
     }
@@ -51,13 +51,15 @@ module.exports.createWorkoutPlan = async (req, res) => {
       duration,
       createdBy: coach._id,
       //createdBy: req.user._id,  coach connecté
-      assignedTo: member._id
+      assignedTo: [member._id]
     });
 
     await plan.save();
      // Ajouter le plan au membre
-    member.workoutPlans.push(plan._id);
-    await member.save();
+    if (!member.workoutPlans.includes(plan._id)) {
+      member.workoutPlans.push(plan._id);
+      await member.save();
+    }
 
     res.status(201).json({ message: "Workout plan created successfully", workoutPlan: plan });
   } catch (error) {
@@ -73,7 +75,7 @@ module.exports.assignPlan = async (req, res) => {
     const { memberId, planId } = req.body;
 
     // vérifier que le member existe
-    const member = await userModel.findById(memberId);
+    const member = await User.findById(memberId);
     if (!member || member.role !== 'member') {
       return res.status(404).json({ message: "Member not found" });
     }
@@ -85,12 +87,16 @@ module.exports.assignPlan = async (req, res) => {
     }
 
     // assigner le plan
-    plan.assignedTo = member._id;
+    if (!plan.assignedTo.includes(member._id)) {
+    plan.assignedTo.push(member._id);
     await plan.save();
+}
 
     // ajouter un lien côté membre 
-     member.workoutPlans.push(plan._id)
-     await member.save();
+     if (!member.workoutPlans.includes(plan._id)) {
+      member.workoutPlans.push(plan._id);
+      await member.save();
+    }
 
     res.status(200).json({ message: "Workout plan assigned successfully", workoutPlan: plan });
   } catch (error) {
@@ -98,9 +104,8 @@ module.exports.assignPlan = async (req, res) => {
   }
 };
 // Assigner un membre à un coach
-// controllers/coachController.js (ou userController.js selon ton projet)
 
-module.exports.assignMemberToCoach = async (req, res) => {
+/*module.exports.assignMemberToCoach = async (req, res) => {
   try {
     const { coachId, memberId } = req.body;
 
@@ -139,7 +144,7 @@ module.exports.assignMemberToCoach = async (req, res) => {
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
-};
+};*/
 
 // Ajouter un exercice (du catalogue) dans un plan d'entraînement
 module.exports.addExerciseToPlan = async (req, res) => {
@@ -152,6 +157,9 @@ module.exports.addExerciseToPlan = async (req, res) => {
 
     const exercise = await Exercise.findById(exerciseId);
     if (!exercise) return res.status(404).json({ message: 'Exercise not found' });
+    const itemOrder = order ?? (plan.planItems.length + 1);
+    const duplicate = plan.planItems.some(i => String(i.exercise) === String(exercise._id) && i.order === itemOrder);
+    if (duplicate) return res.status(400).json({ message: 'Exercise already in this order in the plan' });
 
     // Si aucun override fourni, on prend les defaults du catalogue
     const item = {
@@ -160,12 +168,9 @@ module.exports.addExerciseToPlan = async (req, res) => {
       sets: sets ?? exercise.defaultSets ?? 0,
       rest: rest ?? exercise.defaultRest ?? 0,
       notes: notes ?? '',
-      order: order ?? (plan.planItems.length + 1),
+      order: itemOrder,
     };
 
-    // empêcher les doublons exacts de la même référence + même ordre
-    const duplicate = plan.planItems.some(i => String(i.exercise) === String(exercise._id) && i.order === item.order);
-     if (duplicate) return res.status(400).json({ message: 'Exercise already in this order in the plan' });
 
     plan.planItems.push(item);
     await plan.save();
@@ -187,9 +192,9 @@ module.exports.updateExerciseInPlan = async (req, res) => {
     const { planId, itemId } = req.params;
     const { reps, sets, rest, notes, order } = req.body;
 
-    const plan = await WorkoutPlan.findById(planId);
+    const plan = await WorkoutPlan.findById(planId).populate('planItems.exercise');
     if (!plan) return res.status(404).json({ message: 'Workout plan not found' });
-
+    
     const item = plan.planItems.id(itemId);
     if (!item) return res.status(404).json({ message: 'Plan item not found' });
 
@@ -221,15 +226,58 @@ module.exports.removeExerciseFromPlan = async (req, res) => {
     const item = plan.planItems.id(itemId);
     if (!item) return res.status(404).json({ message: 'Plan item not found' });
 
-    item.remove(); // supprime le sous-document
+    plan.planItems.pull(itemId); // supprime le sous-document
     await plan.save();
 
-    //const populated = await plan.populate('planItems.exercise');
+    const populated = await plan.populate('planItems.exercise');
 
     res.status(200).json({
       message: 'Plan item removed successfully',
       workoutPlan: populated,
     });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Récupérer tous les plans créés par un coach
+module.exports.getWorkoutPlansByCoach = async (req, res) => {
+  try {
+    const { coachId } = req.params;
+    const plans = await WorkoutPlan.find({ createdBy: coachId }).populate('assignedTo planItems.exercise');
+    res.status(200).json({ workoutPlans: plans });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+ // Récupérer tous les plans assignés à un membre
+module.exports.getWorkoutPlansByMember = async (req, res) => {
+  try {
+    const { memberId } = req.params;
+    const plans = await WorkoutPlan.find({ assignedTo: memberId }).populate('createdBy planItems.exercise');
+    res.status(200).json({ workoutPlans: plans });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+
+ // Supprimer un plan d'entraînement
+module.exports.removeWorkoutPlan = async (req, res) => {
+  try {
+    const { planId } = req.params;
+    const plan = await WorkoutPlan.findById(planId);
+    if (!plan) return res.status(404).json({ message: 'Workout plan not found' });
+
+    // Retirer le plan côté membres
+    await User.updateMany(
+      { workoutPlans: plan._id },
+      { $pull: { workoutPlans: plan._id } }
+    );
+
+    await plan.deleteOne();
+    res.status(200).json({ message: 'Workout plan removed successfully' });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

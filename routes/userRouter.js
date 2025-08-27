@@ -18,13 +18,13 @@ router.get('/searchAdmin', userController.searchAdmin);
 
 // Supprimer l'admin (DELETE)
 router.delete('/deleteAdmin', userController.deleteAdmin);
-module.exports = router;
+
 // Ajouter / créer un utilisateur (membre ou coach)
 router.post('/registerUser', userController.registerUser);
 //assigner un coach a un membre  (isActive = false)
 router.post('/assignCoachToMember', userController.assignCoachToMember);
 // Récupérer les utilisateurs en attente (isActive = false)
-router.get('/pendingUsers',  userController.getPendingUsers);
+router.get('/getPendingUsers',  userController.getPendingUsers);
 // Activer un utilisateur (admin)
 router.put('/activateUser/:userId',  userController.activateUser);
 
@@ -33,3 +33,10 @@ router.put('/deactivateUser/:userId',  userController.deactivateUser);
 
 // Modifier les permissions d’un utilisateur (admin)
 router.put('/updatePermissions/:userId', userController.updatePermissions);
+
+
+
+// Admin met à jour n'importe quel utilisateur
+router.put('/UpdateUser/:userId',  userController.UpdateUser);
+
+module.exports = router;

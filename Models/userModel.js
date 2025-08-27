@@ -2,6 +2,29 @@ const mongoose = require('mongoose')
 const bcrypt = require('bcrypt')
 
 const ROLE = { MEMBER: 'member', COACH: 'coach', ADMIN: 'admin' };
+const BASE_PERMISSIONS = {
+  [ROLE.MEMBER]: {
+    canViewPlans: true,
+    canJoinPlan: true,
+    canCreateWorkout: false,
+    canAssignPlan: false,
+    canManageUsers: false
+  },
+  [ROLE.COACH]: {
+    canViewPlans: true,
+    canJoinPlan: false,
+    canCreateWorkout: true,
+    canAssignPlan: true,
+    canManageUsers: false
+  },
+  [ROLE.ADMIN]: {
+    canViewPlans: true,
+    canJoinPlan: false,
+    canCreateWorkout: true,
+    canAssignPlan: true,
+    canManageUsers: true
+  }
+};
 
  
 const userSchema = new mongoose.Schema({
@@ -28,6 +51,7 @@ const userSchema = new mongoose.Schema({
   startDate: { type: Date },
   endDate: { type: Date },
   assignedCoach: { type: mongoose.Schema.Types.ObjectId, ref:'User' }, // role: coach
+  workoutPlan: { type: mongoose.Schema.Types.ObjectId, ref: 'WorkoutPlan' },
 
 
   //pour coach
@@ -35,18 +59,8 @@ const userSchema = new mongoose.Schema({
       experience: { type: Number }, // années
     certifications: [String],
     assignedMembers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
-  permissions: {
-    canAccessGym:  Boolean,
-    canBookClasses:  Boolean,
-    canManageUsers:  Boolean,
-    canManageClasses:  Boolean,
-    maxGuests: Number,
-    canDeleteUsers:  Boolean,
-    canViewReports:  Boolean,
-    canManagePayments:  Boolean,
-  },
+  permissions: { type: Object, default: {} },
 workoutPlans: [{ type: mongoose.Schema.Types.ObjectId, ref: 'WorkoutPlan' }]
-
 
 }, {
   timestamps: true,
@@ -73,11 +87,18 @@ userSchema.pre('save', async function (next) {
     const salt = await bcrypt.genSalt()
     const user = this;
     user.password = await bcrypt.hash(user.password, salt)
-    user.isActive = false;
-    if (user.role && BASE_PERMISSIONS[user.role]) {
+     // Si c'est un admin, il est actif directement
+    // Si c'est la création initiale, définir isActive par défaut
+    if(user.isNew){
+      if(user.role === ROLE.ADMIN){
+        user.isActive = true
+      } else {
+        user.isActive = false
+      }
+      if (user.role && BASE_PERMISSIONS[user.role]) {
       user.permissions = { ...BASE_PERMISSIONS[user.role] };
     }
-
+    }
     next()
 
   } catch (error) {
@@ -86,5 +107,5 @@ userSchema.pre('save', async function (next) {
   }
 })
 const User = mongoose.model('User', userSchema)
-module.exports = User;
-//{ User, ROLE, BASE_PERMISSIONS }
+//module.exports = User;
+module.exports = { User, ROLE, BASE_PERMISSIONS };
