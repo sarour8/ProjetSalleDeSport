@@ -6,7 +6,7 @@ const coachController = require ("../Controllers/coachController")
 const uploadfile= require("../middlewares/uploadFile")
 router.post('/addCoach', coachController.addCoach);
 router.get('/getCoachs', coachController.getCoachs);
-
+router.put('/updateMyProfile', coachController.updateMyProfile);
 // ---------------- WORKOUT PLAN ----------------
 // Créer un plan pour un membre (coachId en params)
 router.post('/createWorkoutPlan/:coachId', coachController.createWorkoutPlan);

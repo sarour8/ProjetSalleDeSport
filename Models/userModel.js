@@ -60,7 +60,12 @@ const userSchema = new mongoose.Schema({
     certifications: [String],
     assignedMembers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   permissions: { type: Object, default: {} },
-workoutPlans: [{ type: mongoose.Schema.Types.ObjectId, ref: 'WorkoutPlan' }]
+workoutPlans: [{ type: mongoose.Schema.Types.ObjectId, ref: 'WorkoutPlan' }],
+  bookings: [{ type: mongoose.Schema.Types.ObjectId, ref: "Booking" }], // un membre réserve plusieurs séances
+  orders: [{ type: mongoose.Schema.Types.ObjectId, ref: "Order" }], // un membre peut passer plusieurs commandes
+  payments: [{ type: mongoose.Schema.Types.ObjectId, ref: "Payment" }], // un membre peut faire plusieurs paiements
+  subscriptions: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Subscription' }],// abonnements du membre
+sessionsHosted: [{ type: mongoose.Schema.Types.ObjectId, ref: 'ClassSession' }]
 
 }, {
   timestamps: true,
@@ -106,6 +111,22 @@ userSchema.pre('save', async function (next) {
 
   }
 })
+
+
+
+
+userSchema.statics.login = async function(email, password) {
+  const user = await this.findOne({email})
+  if (user){
+    const auth = await bcrypt.compare (password, user.password) 
+    if (auth){
+      return user
+    }
+    throw new Error ("incorrect password");
+
+  }
+  throw new Error ("incorrect email");
+}
 const User = mongoose.model('User', userSchema)
-//module.exports = User;
-module.exports = { User, ROLE, BASE_PERMISSIONS };
+module.exports = User;
+//module.exports = { User, ROLE, BASE_PERMISSIONS };

@@ -37,6 +37,6 @@ router.put('/updatePermissions/:userId', userController.updatePermissions);
 
 
 // Admin met à jour n'importe quel utilisateur
-router.put('/UpdateUser/:userId',  userController.UpdateUser);
+router.put('/updateUserByAdmin/:userId',  userController.updateUserByAdmin);
 
 module.exports = router;

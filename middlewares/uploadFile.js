@@ -1,5 +1,5 @@
 const multer = require("multer");
-const path = require("path")
+const path = require("path");
 const fs = require("fs")
 var storage = multer.diskStorage({
     destination: function (req, file, cb){

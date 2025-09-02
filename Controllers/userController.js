@@ -243,50 +243,74 @@ module.exports.assignCoachToMember = async (req, res) => {
     res.status(500).json({ message:'Server error', error: err.message })
   }
 }
+/*
 module.exports.UpdateUser = async (req,res ) => {
     try {
-        //logique
+        // logique
         const userIdToUpdate = req.params.id;
-        //const loggedUser = req.user;                // utilisateur connecté via JWT ou session 
-         const updateData = { ...req.body };
-         // Gestion de l'image si upload via multer
-        /*if (req.file) {
+        const loggedUser = req.user;                // utilisateur connecté via JWT ou session 
+        const updateData = { ...req.body };
+        // Gestion de l'image si upload via multer
+        if (req.file) {
           updateData.image = req.file.filename;
-        }*/
+        }
         // Vérifier si l'utilisateur à mettre à jour existe
         const userToUpdate = await User.findById(userIdToUpdate);
         if (!userToUpdate) {
             throw new Error("user not found !");
-
         }
-        // ======= Permissions =======
-    if (loggedUser.role === "admin") {
-      // Admin peut mettre à jour tous les champs et n'importe quel utilisateur
-    } else if (loggedUser.role === "coach" || loggedUser.role === "member") {
-      // Coach ou member ne peut mettre à jour que son propre profil
-      if (userIdToUpdate !== loggedUser.id) {
-        throw new Error(" cannot update other users")  ;
-      }
-      // Champs interdits pour coach/member
-      delete updateData.role;      // ne peut pas changer son rôle
-      delete updateData.isActive;  // ne peut pas changer son statut
-      delete updateData._id;       // ne peut pas changer son ID
-    } else {
-      throw new Error("  invalid role")  ;
-    }
-        // Mise à jour de l'utilisateur
-    const updatedUser = await User.findByIdAndUpdate(
-      userIdToUpdate,
-      { $set: updateData },
-      { new: true } // retourne l'objet mis à jour
-    );
-        res.status(200).json({message: "User updated successfully", user: updatedUser})
-    } catch (error) {
-        res.status(500).json({message : error.message})
-        
-    }
 
+        // ======= Permissions =======
+        if (loggedUser.role === "admin") {
+          // Admin peut mettre à jour tous les champs et n'importe quel utilisateur
+        } else if (loggedUser.role === "coach" || loggedUser.role === "member") {
+          // Coach ou member ne peut mettre à jour que son propre profil
+          if (userIdToUpdate !== loggedUser.id) {
+            throw new Error(" cannot update other users");
+          }
+          // Champs interdits pour coach/member
+          delete updateData.role;      // ne peut pas changer son rôle
+          delete updateData.isActive;  // ne peut pas changer son statut
+          delete updateData._id;       // ne peut pas changer son ID
+        } else {
+          throw new Error("  invalid role");
+        }
+
+        // Mise à jour de l'utilisateur
+        const updatedUser = await User.findByIdAndUpdate(
+          userIdToUpdate,
+          { $set: updateData },
+          { new: true } // retourne l'objet mis à jour
+        );
+        res.status(200).json({message: "User updated successfully", user: updatedUser});
+    } catch (error) {
+        res.status(500).json({message : error.message});
+    }
 }
+*/
+ 
+  // Admin peut mettre à jour n'importe quel utilisateur (member ou coach)
+module.exports.updateUserByAdmin = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updateData = { ...req.body };
+
+    // Vérifier si l'utilisateur existe
+    const userToUpdate = await User.findById(id);
+    if (!userToUpdate) return res.status(404).json({ message: "Utilisateur introuvable" });
+
+    const updatedUser = await User.findByIdAndUpdate(
+      id,
+      { $set: updateData },
+      { new: true }
+    );
+
+    res.status(200).json({ message: "Utilisateur mis à jour avec succès", user: updatedUser });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 
 
 

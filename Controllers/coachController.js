@@ -282,3 +282,27 @@ module.exports.removeWorkoutPlan = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+// Coach met à jour son profil limité (lui-même)
+module.exports.updateMyProfile = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const updateData = { ...req.body };
+
+    // Interdire modification de certains champs
+    delete updateData.role;
+    delete updateData.isActive;
+    delete updateData._id;
+    delete updateData.assignedMembers;
+    delete updateData.workoutPlans;
+
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      { $set: updateData },
+      { new: true }
+    );
+
+    res.status(200).json({ message: "Profil coach mis à jour", user: updatedUser });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
