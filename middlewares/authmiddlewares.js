@@ -6,11 +6,12 @@ const requireAuthUser = (req, res, next) => {
 //   const authHeader = req.headers.authorization;
 //   const token = authHeader && authHeader.split(" ")[1]; //Partie2
   if (token) {
-    jwt.verify(token, "net StudySphere secret", async (err, decodedToken) => {
+    jwt.verify(token,  process.env.JWT_SECRET , async (err, decodedToken) => {
       if (err) {
           res.json("/Problem_token");
       } else {
-        req.user = await userModel.findById(decodedToken.id);
+        req.user = await userModel.findById(decodedToken.id).select("_id role email firstName lastName");
+        
         next();
       }
     });

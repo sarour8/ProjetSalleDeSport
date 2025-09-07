@@ -9,9 +9,6 @@ require('dotenv').config()
 const {connectToMongoDb}= require("./config/db")
 var indexRouter = require('./routes/index');
 var userRouter = require('./routes/userRouter');
-var memberRouter = require('./routes/memberRouter');
-var coachRouter = require('./routes/coachRouter');
-var osRouter = require('./routes/osRouter');
 var exerciseRouter = require('./routes/exerciseRouter');
 
 
@@ -26,10 +23,7 @@ app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.use('/', indexRouter);
-app.use('/users', userRouter);
-app.use('/members', memberRouter);
-app.use('/coachs', coachRouter);
-app.use('/os', osRouter);
+app.use('/user', userRouter);
 app.use('/exercises', exerciseRouter);
 
 // catch 404 and forward to error handler

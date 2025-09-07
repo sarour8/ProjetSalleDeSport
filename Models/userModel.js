@@ -47,6 +47,13 @@ const userSchema = new mongoose.Schema({
   height: Number,
   weight: Number,
   goals: String,
+  progressLogs: [
+    {
+      date: { type: Date, default: Date.now },
+      weight: Number,
+      note: String
+    }
+  ],
   subscriptionPlan: { type: String }, 
   startDate: { type: Date },
   endDate: { type: Date },
@@ -111,10 +118,6 @@ userSchema.pre('save', async function (next) {
 
   }
 })
-
-
-
-
 userSchema.statics.login = async function(email, password) {
   const user = await this.findOne({email})
   if (user){
@@ -129,4 +132,3 @@ userSchema.statics.login = async function(email, password) {
 }
 const User = mongoose.model('User', userSchema)
 module.exports = User;
-//module.exports = { User, ROLE, BASE_PERMISSIONS };
