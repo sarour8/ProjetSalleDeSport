@@ -96,19 +96,20 @@ sessionsHosted: [{ type: mongoose.Schema.Types.ObjectId, ref: 'ClassSession' }]
 
 userSchema.pre('save', async function (next) {
   try {
-    const salt = await bcrypt.genSalt()
-    const user = this;
-    user.password = await bcrypt.hash(user.password, salt)
+    if (this.isModified('password')) {
+      const salt = await bcrypt.genSalt();
+      this.password = await bcrypt.hash(this.password, salt);
+    }
      // Si c'est un admin, il est actif directement
     // Si c'est la création initiale, définir isActive par défaut
-    if(user.isNew){
-      if(user.role === ROLE.ADMIN){
-        user.isActive = true
+    if(this.isNew){
+      if(this.role === ROLE.ADMIN){
+        this.isActive = true
       } else {
-        user.isActive = false
+        this.isActive = false
       }
-      if (user.role && BASE_PERMISSIONS[user.role]) {
-      user.permissions = { ...BASE_PERMISSIONS[user.role] };
+      if (this.role && BASE_PERMISSIONS[this.role]) {
+      this.permissions = { ...BASE_PERMISSIONS[this.role] };
     }
     }
     next()

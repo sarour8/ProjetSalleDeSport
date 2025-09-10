@@ -79,32 +79,35 @@ module.exports.updateExercise = async (req, res) => {
   }
 };
 
-
-
- // Supprimer un exercice du catalogue (sécurisé : interdit s’il est utilisé dans un plan)
-
-exports.deleteExercise = async (req, res) => {
+module.exports.deleteExercise = async (req, res) => {
   try {
     const { id } = req.params;
 
-    // Vérifier s’il est référencé dans au moins un plan
-    const inUse = await WorkoutPlan.countDocuments({ 'planItems.exercise': id });
-    if (inUse > 0) {
-      return res.status(400).json({
-        message: 'Cannot delete: exercise is used in one or more workout plans',
-      });
-    }
+    // Supprimer l'exercice du catalogue
+    const exercise = await Exercise.findByIdAndDelete(id);
+    if (!exercise) return res.status(404).json({ message: 'Exercise not found' });
 
-    const deleted = await Exercise.findByIdAndDelete(id);
-    if (!deleted) return res.status(404).json({ message: 'Exercise not found' });
+    // Retirer cet exercice de tous les plans
+    await WorkoutPlan.updateMany(
+      {},
+      {
+        $pull: {
+          planItems: { exercise: exercise._id },
+          Exercises: exercise._id
+        }
+      }
+    );
 
-    res.status(200).json({ message: 'Exercise deleted' });
+    res.status(200).json({ message: 'Exercise deleted successfully from catalog and all plans' });
+
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
+    
 
+    
  // Lister les exercices du catalogue 
 
 exports.listExercises = async (req, res) => {

@@ -20,8 +20,6 @@ const createToken = (id) => {
   return jwt.sign({ id }, JWT_SECRET, { expiresIn: maxAge });
 };
 
-
-
 module.exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -213,18 +211,136 @@ module.exports.getCoachs = async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 };
-module.exports.deleteUserById = async (req,res ) => {
-    try {
-        //logique
-        const id = req.params.id;
-        const user = await User.findByIdAndDelete(id)
+module.exports.deleteUserById = async (req, res) => {
+  try {
+    const { id } = req.params;
 
-        res.status(200).json("deleted")
-    } catch (error) {
-        res.status(500).json({message : error.message})
-        
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
     }
-}
+
+    // --- Gestion des relations selon le rôle ---
+    if (user.role === "coach") {
+      // 1. Retirer ce coach de tous ses membres
+      await User.updateMany(
+        { assignedCoach: user._id },
+        { $unset: { assignedCoach: "" } }
+      );
+
+      // 2. Retirer ce coach comme creator dans les plans
+      await WorkoutPlan.updateMany(
+        { createdBy: user._id },
+        { $unset: { createdBy: "" } } // ou assigner à un coach "fantôme"
+      );
+    }
+
+    if (user.role === "member") {
+      // 1. Le retirer de la liste assignedMembers de son coach
+      if (user.assignedCoach) {
+        await User.findByIdAndUpdate(user.assignedCoach, {
+          $pull: { assignedMembers: user._id }
+        });
+      }
+
+      // 2. Retirer ce membre de tous les plans assignedTo
+      await WorkoutPlan.updateMany(
+        { assignedTo: user._id },
+        { $pull: { assignedTo: user._id } }
+      );
+    }
+
+    // --- Supprimer l'utilisateur ---
+    await user.deleteOne();
+
+    res.status(200).json({ message: "User deleted and relationships updated" });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+module.exports.deleteUserById = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const { id } = req.params;
+    const user = await User.findById(id).session(session);
+    if (!user) {
+      await session.abortTransaction();
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // --- Si c'est un coach ---
+    if (user.role === "coach") {
+      // Retirer ce coach de tous ses membres
+      await User.updateMany(
+        { assignedCoach: user._id },
+        { $unset: { assignedCoach: "" } },
+        { session }
+      );
+
+      // Retirer ce coach comme créateur dans les plans
+      await WorkoutPlan.updateMany(
+        { createdBy: user._id },
+        { $unset: { createdBy: "" } },
+        { session }
+      );
+
+      // Optionnel : supprimer ses séances ou sessionsHosted si nécessaire
+      // await ClassSession.deleteMany({ coachId: user._id }, { session });
+    }
+
+    // --- Si c'est un membre ---
+    if (user.role === "member") {
+      // Retirer de la liste assignedMembers de son coach
+      if (user.assignedCoach) {
+        await User.findByIdAndUpdate(
+          user.assignedCoach,
+          { $pull: { assignedMembers: user._id } },
+          { session }
+        );
+      }
+
+      // Retirer de tous les plans d'entraînement
+      await WorkoutPlan.updateMany(
+        { assignedTo: user._id },
+        { $pull: { assignedTo: user._id } },
+        { session }
+      );
+
+      // Supprimer toutes les réservations
+      await Booking.deleteMany({ memberId: user._id }, { session });
+
+      // Supprimer les abonnements
+      await Subscription.deleteMany({ member_user_id: user._id }, { session });
+
+      // Supprimer les commandes et leurs items
+      const orders = await Order.find({ memberId: user._id }).session(session);
+      for (const order of orders) {
+        await OrderItem.deleteMany({ orderId: order._id }, { session });
+      }
+      await Order.deleteMany({ memberId: user._id }, { session });
+
+      // Supprimer les paiements liés
+      await Payment.deleteMany({ orderId: { $in: orders.map(o => o._id) } }, { session });
+    }
+
+    // --- Supprimer l'utilisateur ---
+    await user.deleteOne({ session });
+
+    await session.commitTransaction();
+    session.endSession();
+
+    res.status(200).json({ message: "User deleted and all related data cleaned up" });
+
+  } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
+    res.status(500).json({ message: error.message });
+  }
+};
+
 // Liste des comptes en attente
 module.exports.getPendingUsers = async (req, res) => {
   try {
@@ -310,6 +426,10 @@ module.exports.assignCoachToMember = async (req, res) => {
     if (!coach || coach.role !== 'coach') {
       return res.status(400).json({ message: 'Selected user is not a coach' });
     }
+    // Nettoyage : retirer tout membre "fantôme" dans assignedMembers du coach
+    coach.assignedMembers = coach.assignedMembers.filter(
+      id => id && id.toString() !== memberId
+    );
     // Si le membre avait déjà un coach différent, le retirer de l'ancien coach
     if (member.assignedCoach && member.assignedCoach.toString() !== coachId) {
       const oldCoach = await User.findById(member.assignedCoach);
@@ -459,9 +579,9 @@ module.exports.addProgressLog = async (req, res) => {
 // GET /members/me/workout-plans
 module.exports.getMyWorkoutPlans = async (req, res) => {
   try {
-    const plans = await WorkoutPlan.find({ member_user_id: req.user._id})
-      .populate('coach_user_id', 'firstName lastName email')
-      .populate('exercises.exercise', 'name');
+    const plans = await WorkoutPlan.find({ assignedTo: req.user._id})
+      .populate('createdBy', 'firstName lastName email')
+      .populate('planItems.exercise', 'name');
     res.json(plans);
   } catch (e) {
     res.status(500).json({ message: e.message });
@@ -814,46 +934,73 @@ module.exports.assignPlan = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
-
-// Ajouter un exercice (du catalogue) dans un plan d'entraînement
+  
+// Ajouter un exercice (existant ou nouveau) à un plan
 module.exports.addExerciseToPlan = async (req, res) => {
   try {
     const { planId } = req.params;
-    const { exerciseId, reps, sets, rest, notes, order } = req.body;
+    const { exerciseId, name, description, category, targetMuscles, equipment, difficulty, mediaUrl, reps, sets, rest, notes, order } = req.body;
 
     const plan = await WorkoutPlan.findById(planId);
     if (!plan) return res.status(404).json({ message: 'Workout plan not found' });
 
-    const exercise = await Exercise.findById(exerciseId);
-    if (!exercise) return res.status(404).json({ message: 'Exercise not found' });
+    let exercise;
+
+    // Si exerciseId fourni -> on prend l'exercice existant
+    if (exerciseId) {
+      exercise = await Exercise.findById(exerciseId);
+      if (!exercise) return res.status(404).json({ message: 'Exercise not found' });
+    } else {
+      // Sinon création d'un nouvel exercice dans le modèle Exercise
+      exercise = new Exercise({
+        name,
+        description,
+        category,
+        targetMuscles,
+        equipment,
+        difficulty,
+        mediaUrl,
+        defaultReps: reps ?? 0,
+        defaultSets: sets ?? 0,
+        defaultRest: rest ?? 0
+      });
+      await exercise.save();
+    }
+
     const itemOrder = order ?? (plan.planItems.length + 1);
-    const duplicate = plan.planItems.some(i => String(i.exercise) === String(exercise._id) && i.order === itemOrder);
+
+    const duplicate = plan.planItems.some(
+      i => String(i.exercise) === String(exercise._id) && i.order === itemOrder
+    );
     if (duplicate) return res.status(400).json({ message: 'Exercise already in this order in the plan' });
 
-    // Si aucun override fourni, on prend les defaults du catalogue
     const item = {
       exercise: exercise._id,
       reps: reps ?? exercise.defaultReps ?? 0,
       sets: sets ?? exercise.defaultSets ?? 0,
       rest: rest ?? exercise.defaultRest ?? 0,
       notes: notes ?? '',
-      order: itemOrder,
+      order: itemOrder
     };
 
     plan.planItems.push(item);
+    if (!plan.Exercises.some(e => e.toString() === exercise._id.toString())) {
+      plan.Exercises.push(exercise._id);
+    }
     await plan.save();
 
-    // Pour renvoyer avec l’exercice peuplé (optionnel)
     const populated = await plan.populate('planItems.exercise');
 
     res.status(200).json({
       message: 'Exercise added to plan successfully',
       workoutPlan: populated,
     });
+
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
+    
 //Modifier un item (reps/sets/rest/notes/order) dans un plan
 module.exports.updateExerciseInPlan = async (req, res) => {
   try {
