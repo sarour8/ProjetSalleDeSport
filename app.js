@@ -10,6 +10,14 @@ const {connectToMongoDb}= require("./config/db")
 var indexRouter = require('./routes/index');
 var userRouter = require('./routes/userRouter');
 var exerciseRouter = require('./routes/exerciseRouter');
+var productRoutes = require('./routes/productRoutes');
+var orderRoutes = require('./routes/orderRoutes');
+var paymentRoutes = require('./routes/paymentRoutes');
+var membershipPlanRoutes = require('./routes/membershipPlanRoutes');
+var subscriptionRoutes = require('./routes/subscriptionRoutes');
+var classSessionRoutes = require('./routes/classSessionRoutes');
+var bookingRoutes = require('./routes/bookingRoutes');
+var workoutPlanRoutes = require('./routes/workoutPlanRoutes');
 
 
 var app = express();
@@ -25,6 +33,14 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/', indexRouter);
 app.use('/user', userRouter);
 app.use('/exercises', exerciseRouter);
+app.use('/products', productRoutes);
+app.use('/orders', orderRoutes);
+app.use('/payments', paymentRoutes);
+app.use('/membership-plans', membershipPlanRoutes);
+app.use('/subscriptions', subscriptionRoutes);
+app.use('/classSessions', classSessionRoutes);
+app.use('/bookings', bookingRoutes);
+app.use('/workout-plans', workoutPlanRoutes);
 
 // catch 404 and forward to error handler
 app.use(function(req, res, next) {

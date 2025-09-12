@@ -1,4 +1,4 @@
-// middleware/checkRole.js
+
 const jwt = require("jsonwebtoken");
 const userModel = require("../Models/userModel");
 
@@ -7,6 +7,7 @@ const checkRole = (allowedRoles) => {
     try {
       // Vérifier si l'utilisateur est bien injecté par requireAuthUser
       const user = req.user;
+      console.log('Utilisateur connecté :', req.user);
 
       if (!user) {
         return res.status(401).json({ message: "Utilisateur non authentifié" });
