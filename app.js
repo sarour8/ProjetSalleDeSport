@@ -57,6 +57,18 @@ app.use(function(err, req, res, next) {
   res.status(err.status || 500);
   res.json('error');
 });
+
+// ============================
+// Cron job pour nettoyer les commandes annulées
+// ============================
+const cron = require('node-cron');
+const { cleanupCancelledOrders } = require('./Controllers/orderController');
+
+// Tous les jours à minuit
+cron.schedule('0 0 * * *', async () => {
+  console.log('Running cleanup of cancelled orders...');
+  await cleanupCancelledOrders();
+});
 const server = http.createServer(app)
 server.listen(process.env.port,()=>{
   connectToMongoDb();

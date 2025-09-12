@@ -12,7 +12,7 @@ router.get('/listOrders', requireAuthUser, checkRole(['admin']), orderController
 router.put('/updateOrderStatus/:id', requireAuthUser, checkRole(['admin']), orderController.updateOrderStatus);
 
 // Annuler une commande et remettre le stock (member)
-router.put('/cancelOrder/:id',requireAuthUser,checkRole(['member']),orderController.cancelOrder);
+router.put('/cancelOrder/:id',requireAuthUser,checkRole(['member', 'admin']),orderController.cancelOrder);
 // Ajouter un item à une commande existante (member)
 router.post('/addOrderItem',requireAuthUser,checkRole(['member']),orderItemController.addOrderItem);
 

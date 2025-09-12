@@ -121,7 +121,7 @@ module.exports.getOrderById = async (req, res) => {
     const order = await Order.findById(id)
       .populate({
         path: 'items',
-        populate: { path: 'product', select: 'name price category' }
+        populate: { path: 'productId', select: 'name price category' }
       });
     if (!order) return res.status(404).json({ message: 'Order not found' });
     res.status(200).json({ order });
@@ -136,7 +136,7 @@ module.exports.listOrders = async (req, res) => {
     const orders = await Order.find()
       .populate({
         path: 'items',
-        populate: { path: 'product', select: 'name price category' }
+        populate: { path: 'productId', select: 'name price category' }
       })
       .populate('memberId', 'name email');
     res.status(200).json({ orders });
