@@ -137,41 +137,64 @@ module.exports.getAllUsers = async (req,res ) => {
         
     }
 }
-module.exports.searchUserByFirstName = async (req,res ) => {
-    try {
-        //logique
-          const {firstName}= req.body;
-        if(!firstName){
-            throw new Error ("please select a name");
-        }
-        const userList = await User.find({
-            firstName: {$regex: firstName, $options: "i"},/*debut
-            firstName: {$regex: '${firstName}$' , $option: "i"} fin */
-        })
-        if (userList.length ===0){
-            throw new Error ("No user found with this name")
-        }
-        res.status(200).json({ userList})
-    } catch (error) {
-        res.status(500).json({message : error.message})
-        
-    }
-}
-module.exports.addMember = async (req, res) => {
-  try {
-    const userData = req.body;
-    userData.role = "member";
-    
-    if (req.file) userData.user_Image = req.file.filename;
+// Assure-toi d'avoir : app.use(express.json()); dans ton serveur pour parser le JSON
 
-    const user = new User(userData);
-    const addUser = await user.save();
-    res.status(200).json({ addUser });
+module.exports.searchUserByFirstName = async (req, res) => {
+  try {
+    //?name=John
+    const { name } = req.query; // <-- récupère depuis le body
+    if (!name) {
+      throw new Error("Please provide a first name");
+    }
+
+    const usersList = await User.find({
+      firstName: { $regex: name, $options: "i" }, // recherche insensible à la casse
+    });
+
+    if (usersList.length === 0) {
+      return res.status(404).json({ message: "No user found with this name" });
+    }
+
+    res.status(200).json({ usersList });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
+module.exports.addUser = async (req, res) => {
+  try {
+    const {
+      firstName,
+      lastName,
+      email,
+      password,
+      role,           // "coach" ou "member"
+      specialty,
+      experience,
+      certifications,
+    } = req.body;
+
+    const userData = { firstName, lastName, email, password, role };
+
+    // Champs spécifiques au coach
+    if (role === "coach") {
+      userData.specialty = specialty;
+      userData.experience = experience;
+      userData.certifications = certifications;
+      userData.assignedMembers = [];
+    }
+
+    // Upload image si présent
+    if (req.file) userData.user_Image = req.file.filename;
+
+    const user = new User(userData);
+    const addUser = await user.save();
+
+    res.status(200).json({ message: `${role} added successfully`, addUser });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
 // Récupérer tous les membres
 module.exports.getMembers = async (req, res) => {
   try {
@@ -182,18 +205,7 @@ module.exports.getMembers = async (req, res) => {
   }
 };
 
-module.exports.addCoach = async (req,res ) => {
-    try {
-        const {firstName, lastName, email, password,  specialty, experience,certifications}= req.body
-        const role = "coach";
-        const user = new User ({firstName, lastName, email, password,  role, specialty, experience,certifications,assignedMembers: []})
-        const addUser = await user.save()
-        res.status(200).json({message : "Coach added successfully", addUser})
-    } catch (error) {
-        res.status(500).json({message : error.message})
-        
-    }
-}
+
 // Récupérer tous les coachs
 module.exports.getCoachs = async (req, res) => {
   try {
@@ -254,6 +266,16 @@ module.exports.deleteUserById = async (req, res) => {
     await user.deleteOne();
 
     res.status(200).json({ message: "User deleted and relationships updated" });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+module.exports.getAllUsersSortedByFirstName = async (req, res) => {
+  try {
+    //logique
+    const usersList = await User.find().sort({ firstName: 1 });
+    const count = usersList.length;
+    res.status(200).json({ count, usersList });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -1094,6 +1116,18 @@ module.exports.removeWorkoutPlan = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+module.exports.getUserByRole= async (req,res ) => {
+    try {
+        //logique
+        const role = req.params.role
+        const user = await userModel.find({role : role}).sort({role : 1})
+
+        res.status(200).json({user})
+    } catch (error) {
+        res.status(500).json({message : error.message})
+        
+    }
+}
 
 
 

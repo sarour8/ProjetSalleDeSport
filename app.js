@@ -23,6 +23,17 @@ var workoutPlanRoutes = require('./routes/workoutPlanRoutes');
 var app = express();
 
 
+// === CORS middleware à mettre ici, avant toutes les routes ===
+app.use((req, res, next) => {
+  res.header("Access-Control-Allow-Origin", "http://localhost:3000"); // ton frontend
+  res.header("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.header("Access-Control-Allow-Credentials", "true"); // si tu utilises cookies
+  if (req.method === "OPTIONS") return res.sendStatus(200);
+  next();
+});
+
+
 
 app.use(logger('dev'));
 app.use(express.json());
@@ -40,7 +51,7 @@ app.use('/membership-plans', membershipPlanRoutes);
 app.use('/subscriptions', subscriptionRoutes);
 app.use('/classSessions', classSessionRoutes);
 app.use('/bookings', bookingRoutes);
-app.use('/workout-plans', workoutPlanRoutes);
+app.use('/workoutPlans', workoutPlanRoutes);
 
 // catch 404 and forward to error handler
 app.use(function(req, res, next) {
@@ -58,19 +69,9 @@ app.use(function(err, req, res, next) {
   res.json('error');
 });
 
-// ============================
-// Cron job pour nettoyer les commandes annulées
-// ============================
-const cron = require('node-cron');
-const { cleanupCancelledOrders } = require('./Controllers/orderController');
 
-// Tous les jours à minuit
-cron.schedule('0 0 * * *', async () => {
-  console.log('Running cleanup of cancelled orders...');
-  await cleanupCancelledOrders();
-});
 const server = http.createServer(app)
-server.listen(process.env.port,()=>{
+server.listen(process.env.Port,()=>{
   connectToMongoDb();
-  console.log("app is running on port ",process.env.port);
+  console.log("app is running on port ",process.env.Port);
 });

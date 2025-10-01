@@ -2,29 +2,7 @@ const mongoose = require('mongoose')
 const bcrypt = require('bcrypt')
 
 const ROLE = { MEMBER: 'member', COACH: 'coach', ADMIN: 'admin' };
-const BASE_PERMISSIONS = {
-  [ROLE.MEMBER]: {
-    canViewPlans: true,
-    canJoinPlan: true,
-    canCreateWorkout: false,
-    canAssignPlan: false,
-    canManageUsers: false
-  },
-  [ROLE.COACH]: {
-    canViewPlans: true,
-    canJoinPlan: false,
-    canCreateWorkout: true,
-    canAssignPlan: true,
-    canManageUsers: false
-  },
-  [ROLE.ADMIN]: {
-    canViewPlans: true,
-    canJoinPlan: false,
-    canCreateWorkout: true,
-    canAssignPlan: true,
-    canManageUsers: true
-  }
-};
+
 
  
 const userSchema = new mongoose.Schema({
@@ -108,9 +86,7 @@ userSchema.pre('save', async function (next) {
       } else {
         this.isActive = false
       }
-      if (this.role && BASE_PERMISSIONS[this.role]) {
-      this.permissions = { ...BASE_PERMISSIONS[this.role] };
-    }
+      
     }
     next()
 

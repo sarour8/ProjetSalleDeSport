@@ -4,7 +4,7 @@ var router = express.Router();
 const userController = require ("../Controllers/userController")
 const uploadfile= require("../middlewares/uploadFile")
 const {requireAuthUser} = require ("../middlewares/authmiddlewares");
-const {checkRole} = require("../middlewares/checkRoleMiddlewares");
+
 
 router.post('/registerUser', uploadfile.single('user_Image'), userController.registerUser);
 router.post('/login', userController.login);
@@ -13,52 +13,54 @@ router.get('/getMyProfile', requireAuthUser, userController.getMyProfile);
 router.put('/updateMyProfile', requireAuthUser, uploadfile.single('user_Image'), userController.updateMyProfile);
 
 // ------------------- Admin routes -------------------
-router.get('/searchAdmin', requireAuthUser, checkRole(["admin"]), userController.searchAdmin);
-router.delete('/deleteAdmin', requireAuthUser, checkRole(["admin"]), userController.deleteAdmin);
-router.get('/getAllUsers', requireAuthUser, checkRole(["admin"]), userController.getAllUsers);
-router.get('/getUserById/:id', requireAuthUser, checkRole(["admin"]), userController.getUserById);
-router.post('/searchUserByFirstName', requireAuthUser, checkRole(["admin"]), userController.searchUserByFirstName);
-router.delete('/deleteUserById/:id', requireAuthUser, checkRole(["admin"]), userController.deleteUserById);
-router.post('/addMember', requireAuthUser, checkRole(["admin"]), uploadfile.single('user_Image'), userController.addMember);
-router.get('/getMembers', requireAuthUser, checkRole(["admin"]), userController.getMembers);
-router.post('/addCoach', requireAuthUser, checkRole(["admin"]), userController.addCoach);
-router.get('/getCoachs', requireAuthUser, userController.getCoachs);
-router.post('/assignCoachToMember', requireAuthUser, checkRole(["admin"]), userController.assignCoachToMember);
-router.get('/getPendingUsers', requireAuthUser, checkRole(["admin"]), userController.getPendingUsers);
-router.put('/activateUser/:userId', requireAuthUser, checkRole(["admin"]), userController.activateUser);
-router.put('/deactivateUser/:userId', requireAuthUser, checkRole(["admin"]), userController.deactivateUser);
-router.put('/updatePermissions/:userId', requireAuthUser, checkRole(["admin"]), userController.updatePermissions);
-router.put('/updateUser/:id', requireAuthUser, checkRole(["admin"]), uploadfile.single('user_Image'), userController.updateUser);
+router.get('/searchAdmin',  userController.searchAdmin);
+router.delete('/deleteAdmin',  userController.deleteAdmin);
+router.get('/getAllUsers', userController.getAllUsers);
+router.get('/getUserById/:id', userController.getUserById);
+router.post('/searchUserByFirstName',  userController.searchUserByFirstName);
+router.delete('/deleteUserById/:id',  userController.deleteUserById);
+router.post('/addUser',  uploadfile.single('user_Image'), userController.addUser);
+router.get('/getMembers',  userController.getMembers);
+
+router.get('/getCoachs',  userController.getCoachs);
+router.post('/assignCoachToMember',  userController.assignCoachToMember);
+router.get('/getPendingUsers', userController.getPendingUsers);
+router.put('/activateUser/:userId',  userController.activateUser);
+router.put('/deactivateUser/:userId',  userController.deactivateUser);
+router.put('/updatePermissions/:userId', userController.updatePermissions);
+router.put('/updateUser/:id',  uploadfile.single('user_Image'), userController.updateUser);
+router.get('/getUserByRole/:role',  userController.getUserByRole);
+router.get('/getAllUsersSortedByFirstName',  userController.getAllUsersSortedByFirstName);
 
 
 // ------------------- Member routes -------------------
-router.put('/updateMemberMetrics', requireAuthUser, checkRole(["member"]), userController.updateMemberMetrics);
-router.post('/addProgressLog', requireAuthUser, checkRole(["member"]), userController.addProgressLog);
-router.get('/getMyWorkoutPlans', requireAuthUser, checkRole(["member"]), userController.getMyWorkoutPlans);
-router.get('/getWorkoutPlanById/:planId', requireAuthUser, checkRole(["member"]), userController.getWorkoutPlanById);
-router.post('/reserveClass', requireAuthUser, checkRole(["member"]), userController.reserveClass);
-router.delete('/cancelBooking/:bookingId', requireAuthUser, checkRole(["member"]), userController.cancelBooking);
-router.get('/listMyBookings', requireAuthUser, checkRole(["member"]), userController.listMyBookings);
-router.post('/subscribeToPlan', requireAuthUser, checkRole(["member"]), userController.subscribeToPlan);
-router.get('/getMySubscription', requireAuthUser, checkRole(["member"]), userController.getMySubscription);
-router.post('/cancelSubscription', requireAuthUser, checkRole(["member"]), userController.cancelSubscription);
-router.post('/placeOrder', requireAuthUser, checkRole(["member"]), userController.placeOrder);
-router.get('/getMyOrders', requireAuthUser, checkRole(["member"]), userController.getMyOrders);
-router.get('/getOrderDetails/:orderId', requireAuthUser, checkRole(["member"]), userController.getOrderDetails);
-router.post('/initiatePayment', requireAuthUser, checkRole(["member"]), userController.initiatePayment);
-router.post('/confirmPayment', requireAuthUser, checkRole(["member"]), userController.confirmPayment);
+router.put('/updateMemberMetrics',  userController.updateMemberMetrics);
+router.post('/addProgressLog', userController.addProgressLog);
+router.get('/getMyWorkoutPlans',  userController.getMyWorkoutPlans);
+router.get('/getWorkoutPlanById/:planId', userController.getWorkoutPlanById);
+router.post('/reserveClass',  userController.reserveClass);
+router.delete('/cancelBooking/:bookingId',  userController.cancelBooking);
+router.get('/listMyBookings',  userController.listMyBookings);
+router.post('/subscribeToPlan',  userController.subscribeToPlan);
+router.get('/getMySubscription',  userController.getMySubscription);
+router.post('/cancelSubscription',  userController.cancelSubscription);
+router.post('/placeOrder',  userController.placeOrder);
+router.get('/getMyOrders',  userController.getMyOrders);
+router.get('/getOrderDetails/:orderId',  userController.getOrderDetails);
+router.post('/initiatePayment',  userController.initiatePayment);
+router.post('/confirmPayment', userController.confirmPayment);
 
 
 
 // ------------------- Coach routes -------------------
-router.post('/createWorkoutPlan', requireAuthUser, checkRole(["coach"]), userController.createWorkoutPlan);
-router.post('/assignPlan', requireAuthUser, checkRole(["coach"]), userController.assignPlan);
-router.post('/addExerciseToPlan/:planId', requireAuthUser, checkRole(["coach"]), userController.addExerciseToPlan);
-router.put('/updateExerciseInPlan/:planId/:itemId', requireAuthUser, checkRole(["coach"]), userController.updateExerciseInPlan);
-router.delete('/removeExerciseFromPlan/:planId/:itemId', requireAuthUser, checkRole(["coach"]), userController.removeExerciseFromPlan);
-router.get('/getWorkoutPlansByCoach', requireAuthUser, checkRole(["coach"]), userController.getWorkoutPlansByCoach);
-router.get('/getWorkoutPlansByMember/:memberId', requireAuthUser, checkRole(["coach"]), userController.getWorkoutPlansByMember);
-router.delete('/removeWorkoutPlan/:planId', requireAuthUser, checkRole(["coach"]), userController.removeWorkoutPlan);
+router.post('/createWorkoutPlan', userController.createWorkoutPlan);
+router.post('/assignPlan',  userController.assignPlan);
+router.post('/addExerciseToPlan/:planId',  userController.addExerciseToPlan);
+router.put('/updateExerciseInPlan/:planId/:itemId',  userController.updateExerciseInPlan);
+router.delete('/removeExerciseFromPlan/:planId/:itemId',  userController.removeExerciseFromPlan);
+router.get('/getWorkoutPlansByCoach',  userController.getWorkoutPlansByCoach);
+router.get('/getWorkoutPlansByMember/:memberId',  userController.getWorkoutPlansByMember);
+router.delete('/removeWorkoutPlan/:planId',  userController.removeWorkoutPlan);
 
 
 
