@@ -17,7 +17,7 @@ router.get('/searchAdmin',  userController.searchAdmin);
 router.delete('/deleteAdmin',  userController.deleteAdmin);
 router.get('/getAllUsers', userController.getAllUsers);
 router.get('/getUserById/:id', userController.getUserById);
-router.post('/searchUserByFirstName',  userController.searchUserByFirstName);
+router.get('/searchUserByFirstName',  userController.searchUserByFirstName);
 router.delete('/deleteUserById/:id',  userController.deleteUserById);
 router.post('/addUser',  uploadfile.single('user_Image'), userController.addUser);
 router.get('/getMembers',  userController.getMembers);

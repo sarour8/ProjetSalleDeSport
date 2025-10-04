@@ -12,7 +12,7 @@ const Order = require('../Models/orderModel');
 const OrderItem = require('../Models/orderItemModel');
 const Product = require('../Models/productModel');
 const Exercise = require('../Models/exerciseModel');
-
+const mongoose = require('mongoose');
 const JWT_SECRET = process.env.JWT_SECRET;
 const maxAge = 60 * 60; 
 
@@ -209,67 +209,27 @@ module.exports.getMembers = async (req, res) => {
 // Récupérer tous les coachs
 module.exports.getCoachs = async (req, res) => {
   try {
-    const isAdmin = req.user.role === 'admin';
+    //  Role verification temporarily disabled during frontend-backend integration
+    // const isAdmin = req.user.role === 'admin';
 
-    // Projection dynamique selon le rôle de l'utilisateur
-    const projection = isAdmin
-      ? '' // Admin voit tous les champs
-      : 'firstName lastName email certifications bio phone gender isActive'; // Coach/Membre voient seulement ces champs publics
+    // Dynamic projection depending on user role (will be re-enabled later)
+    // const projection = isAdmin
+    //   ? '' // Admin can see all fields
+    //   : 'firstName lastName email certifications bio phone gender isActive'; // Public fields for others
 
-    const coachs = await User.find({ role: 'coach' }).select(projection);
+    //  For now, return all coaches with all fields (no restriction)
+    const coachs = await User.find({ role: 'coach' });
 
-    res.status(200).json({ coachs });
+    // Send a clean and consistent JSON response
+    res.status(200).json( coachs );
+
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error('Error while fetching coaches:', err.message);
+    res.status(500).json({ message: 'An error occurred while fetching coaches.', error: err.message });
   }
 };
-module.exports.deleteUserById = async (req, res) => {
-  try {
-    const { id } = req.params;
 
-    const user = await User.findById(id);
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
-    }
 
-    // --- Gestion des relations selon le rôle ---
-    if (user.role === "coach") {
-      // 1. Retirer ce coach de tous ses membres
-      await User.updateMany(
-        { assignedCoach: user._id },
-        { $unset: { assignedCoach: "" } }
-      );
-
-      // 2. Retirer ce coach comme creator dans les plans
-      await WorkoutPlan.updateMany(
-        { createdBy: user._id },
-        { $unset: { createdBy: "" } } // ou assigner à un coach "fantôme"
-      );
-    }
-
-    if (user.role === "member") {
-      // 1. Le retirer de la liste assignedMembers de son coach
-      if (user.assignedCoach) {
-        await User.findByIdAndUpdate(user.assignedCoach, {
-          $pull: { assignedMembers: user._id }
-        });
-      }
-
-      // 2. Retirer ce membre de tous les plans assignedTo
-      await WorkoutPlan.updateMany(
-        { assignedTo: user._id },
-        { $pull: { assignedTo: user._id } }
-      );
-    }
-
-    // --- Supprimer l'utilisateur ---
-    await user.deleteOne();
-
-    res.status(200).json({ message: "User deleted and relationships updated" });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
 module.exports.getAllUsersSortedByFirstName = async (req, res) => {
   try {
     //logique
