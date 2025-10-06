@@ -21,6 +21,8 @@ router.get('/searchUserByFirstName',  userController.searchUserByFirstName);
 router.delete('/deleteUserById/:id',  userController.deleteUserById);
 router.post('/addUser',  uploadfile.single('user_Image'), userController.addUser);
 router.get('/getMembers',  userController.getMembers);
+router.put('/updateUserStatus/:userId', userController.updateUserStatus);
+
 
 router.get('/getCoachs',  userController.getCoachs);
 router.post('/assignCoachToMember',  userController.assignCoachToMember);

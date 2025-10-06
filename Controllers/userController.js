@@ -70,7 +70,7 @@ module.exports.registerUser = async (req, res) => {
         phone,
         gender,
         image,
-        isActive: true // admin activé automatiquement
+        status: active // admin activé automatiquement
       });
 
       await newAdmin.save();
@@ -90,7 +90,7 @@ module.exports.registerUser = async (req, res) => {
       phone,
       gender,
       image,
-      isActive: false // attend validation admin
+      status: pending // attend validation admin
     });
 
     await newUser.save();
@@ -326,7 +326,7 @@ module.exports.deleteUserById = async (req, res) => {
 // Liste des comptes en attente
 module.exports.getPendingUsers = async (req, res) => {
   try {
-    const pendingUsers = await User.find({ isActive: false })
+    const pendingUsers = await User.find({ status: "pending"})
     res.status(200).json({ pendingUsers })
   } catch (err) {
     res.status(500).json({ error: err.message })
@@ -339,7 +339,7 @@ module.exports.activateUser = async (req, res) => {
     const user = await User.findById(userId)
     if (!user) return res.status(404).json({ message: 'User not found' })
 
-    user.isActive = true
+    user.status = true
     // Optionnel: attribuer permissions initiales en fonction du rôle
     await user.save()
     res.status(200).json({ message: 'User activated', user })
@@ -353,13 +353,38 @@ module.exports.deactivateUser = async (req, res) => {
     const { userId } = req.params
     const user = await User.findById(userId)
     if (!user) return res.status(404).json({ message: 'User not found' })
-    user.isActive = false
+    user.status = false
     await user.save()
     res.status(200).json({ message: 'User deactivated', user })
   } catch (err) {
     res.status(500).json({ error: err.message })
   }
 }
+// ✅ Mettre à jour le statut d'un utilisateur (active, pending, inactive)
+module.exports.updateUserStatus = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { status } = req.body;
+
+    const validStatuses = ['active', 'pending', 'inactive'];
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({ message: 'Invalid status value' });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      userId,
+      { status },
+      { new: true }
+    );
+
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    res.status(200).json({ message: 'User status updated', user });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 // Modifier permissions d'un utilisateur (admin)
 module.exports.updatePermissions = async (req, res) => {
   try {
@@ -484,7 +509,7 @@ module.exports.getMyProfile = async (req, res) => {
         role: user.role,
         phone: user.phone,
         gender: user.gender,
-        isActive: user.isActive,
+        status: user.status,
         user_Image: user.user_Image,
         createdAt: user.createdAt,
         updatedAt: user.updatedAt
@@ -501,7 +526,7 @@ module.exports.updateMyProfile = async (req, res) => {
 
     // Restrictions
     delete updateData.role;
-    delete updateData.isActive;
+    delete updateData.status;
     delete updateData._id;
     delete updateData.assignedCoach;
     delete updateData.workoutPlan;

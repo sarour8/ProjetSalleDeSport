@@ -19,7 +19,12 @@ const userSchema = new mongoose.Schema({
   dateOfBirth: Date ,
   phone: String,
   gender: { type: String, enum: ['male', 'female', 'other'] },
-  isActive: Boolean ,
+  status: {
+  type: String,
+  enum: ['pending', 'active', 'inactive'],
+  default: 'pending'
+},
+
   user_Image: { type: String, required: false, default: 'client.png' },
   //pour membre
   height: Number,
@@ -80,14 +85,15 @@ userSchema.pre('save', async function (next) {
     }
      // Si c'est un admin, il est actif directement
     // Si c'est la création initiale, définir isActive par défaut
-    if(this.isNew){
-      if(this.role === ROLE.ADMIN){
-        this.isActive = true
-      } else {
-        this.isActive = false
-      }
+    if (this.isNew) {
+  if (this.role === ROLE.ADMIN) {
+    this.status = 'active'
+  } else {
+    this.status = 'pending'
+  }
+}
       
-    }
+    
     next()
 
   } catch (error) {

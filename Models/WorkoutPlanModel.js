@@ -18,9 +18,10 @@ const workoutPlanSchema = new mongoose.Schema(
   description: String,
   duration: { type: Number, min: 1 }, // en semaines 
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true }, // Coach
+  image: String,
   assignedTo: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], // Member
-  planItems: [planItemSchema],
-  Exercises : [{type : mongoose.Schema.Types.ObjectId, ref : 'Exercise'  }] ,
+  
+  exercises : [{type : mongoose.Schema.Types.ObjectId, ref : 'Exercise'  }] ,
 
 }, { timestamps: true });
 
