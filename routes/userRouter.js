@@ -64,7 +64,36 @@ router.get('/getWorkoutPlansByCoach',  userController.getWorkoutPlansByCoach);
 router.get('/getWorkoutPlansByMember/:memberId',  userController.getWorkoutPlansByMember);
 router.delete('/removeWorkoutPlan/:planId',  userController.removeWorkoutPlan);
 
+// ✅ AJOUTEZ CETTE ROUTE
+router.get('/myPlans/:memberId', async (req, res) => {
+  try {
+    const { memberId } = req.params;
+    
+    // Cherche tous les programmes où le membre est dans assignedTo
+    const plans = await WorkoutPlan.find({ 
+      assignedTo: { $in: [memberId] } // cherche si memberId est dans le tableau assignedTo
+    })
+    .populate('exercises') // pour avoir les détails des exercices
+    .populate('assignedTo', 'firstName lastName email') 
+    .populate('createdBy', 'firstName lastName')
+    .sort({ createdAt: -1 });
 
+    console.log(`Found ${plans.length} plans for member ${memberId}`);
+
+    res.status(200).json({ 
+      success: true, 
+      plans: plans,
+      count: plans.length 
+    });
+  } catch (error) {
+    console.error('Error fetching member plans:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Error fetching workout plans',
+      error: error.message 
+    });
+  }
+});
 
 
 
